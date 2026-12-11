@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo secreto gamer</title>
+<meta name="description" content="Sorteio de amigo secreto com a lista de desejos da Steam de cada amigo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap">
+<style>
+  /* Layout: single column tool, three stacked steps (participants, rules, draw), generous gaps. */
+  :root {
+    --bg: #f2f4f8;
+    --surface: #ffffff;
+    --fg: #141c2b;
+    --muted: #5a6579;
+    --line: #d8deea;
+    --accent: #d9481f;
+    --accent-fg: #ffffff;
+    --soft: #fde9e1;
+    --ok: #17825a;
+    color-scheme: light;
+    --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1420; --surface: #172033; --fg: #e8edf6; --muted: #98a4ba; --line: #27324a;
+      --accent: #ff7d52; --accent-fg: #1a0d07; --soft: #33211d; --ok: #4cc795;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1420; --surface: #172033; --fg: #e8edf6; --muted: #98a4ba; --line: #27324a;
+    --accent: #ff7d52; --accent-fg: #1a0d07; --soft: #33211d; --ok: #4cc795;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+    padding-block: 32px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 720px; margin: 0 auto; display: grid; gap: 28px; }
+  h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(2rem, 7vw, 2.9rem); line-height: 1.05; font-weight: 800; }
+  h2 { font-size: 1.3rem; font-weight: 700; }
+  p { margin: 0; }
+  .lead { color: var(--muted); max-width: 60ch; margin-top: 12px; }
+  .step { display: grid; gap: 14px; min-width: 0; }
+  .eyebrow { font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: 0.85rem; min-width: 0; }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea {
+    font: inherit; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px; width: 100%; min-width: 0;
+  }
+  textarea { resize: vertical; min-height: 78px; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 7px; padding: 9px 14px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  button.ghost { background: transparent; }
+  button.danger { color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .note { color: var(--muted); font-size: 0.85rem; }
+  .banner {
+    background: var(--soft); border-radius: 8px; padding: 10px 12px; display: flex; flex-wrap: wrap;
+    gap: 8px 12px; align-items: center; justify-content: space-between; font-size: 0.88rem;
+  }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  li.person, li.result { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+  .name { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+  .meta a { color: var(--accent); font-weight: 600; }
+  .chip { font-family: var(--font-mono); font-size: 0.75rem; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+  details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+  .avoid { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
+  .avoid label { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .avoid input { width: auto; }
+  .reveal { font-family: var(--font-mono); font-size: 0.9rem; }
+  .status { font-weight: 600; }
+  .status.ok { color: var(--ok); }
+  .empty { border: 1px dashed var(--line); border-radius: 10px; padding: 18px; color: var(--muted); text-align: center; }
+  .fallback { font-size: 0.82rem; }
+  #toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-weight: 600;
+    font-size: 0.88rem; max-width: calc(100vw - 32px);
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <p class="eyebrow">Sorteio da galera</p>
+    <h1>Amigo secreto gamer</h1>
+    <p class="lead">Cadastre cada amigo com o link da lista de desejos da Steam, sorteie e copie a mensagem de cada pessoa. A mensagem já leva o amigo tirado e os jogos que ele quer ganhar.</p>
+  </header>
+
+  <section class="step" aria-labelledby="h-people">
+    <h2 id="h-people">Quem participa</h2>
+    <form id="addForm" class="panel" autocomplete="off">
+      <div class="row2">
+        <label for="fName">Nome
+          <input id="fName" type="text" required maxlength="40" placeholder="ex.: Marina">
+        </label>
+        <label for="fSteam">Perfil da Steam <small>link, ID numérico ou nome do perfil</small>
+          <input id="fSteam" type="text" maxlength="200" placeholder="steamcommunity.com/id/marina">
+        </label>
+      </div>
+      <label for="fGames">Jogos da lista <small>opcional, um por linha. Vai junto na mensagem.</small>
+        <textarea id="fGames" placeholder="Hades II&#10;Hollow Knight: Silksong"></textarea>
+      </label>
+      <div class="actions">
+        <button class="primary" type="submit">Adicionar amigo</button>
+        <span class="note">A lista da Steam precisa estar pública (Privacidade, Detalhes do jogo: Público).</span>
+      </div>
+    </form>
+    <div id="exampleBanner" class="banner" hidden>
+      <span>Os nomes abaixo são exemplos. Apague e coloque a sua galera.</span>
+      <button id="clearExamples" class="ghost" type="button">Apagar exemplos</button>
+    </div>
+    <ul id="people"></ul>
+    <div class="panel">
+      <div class="actions">
+        <button id="exportBtn" class="ghost" type="button">Copiar dados fixos</button>
+        <span class="note">Com a lista pronta, copie aqui e cole no index.html no lugar de <code>var FIXED</code>. Assim todo mundo que abrir o site vê a mesma lista.</span>
+      </div>
+      <textarea id="exportBox" class="fallback" rows="8" aria-label="Dados fixos" readonly hidden></textarea>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h-rules">
+    <h2 id="h-rules">Combinados</h2>
+    <div class="panel">
+      <div class="row2">
+        <label for="fBudget">Valor do presente
+          <input id="fBudget" type="text" maxlength="40" placeholder="ex.: até R$ 100">
+        </label>
+        <label for="fDate">Data da troca
+          <input id="fDate" type="text" maxlength="60" placeholder="ex.: 25/12, às 20h">
+        </label>
+      </div>
+      <p class="note">Os dois entram na mensagem de cada pessoa.</p>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h-draw">
+    <h2 id="h-draw">Sorteio</h2>
+    <div class="actions">
+      <button id="drawBtn" class="primary" type="button">Sortear</button>
+      <span id="drawStatus" class="status" role="status"></span>
+    </div>
+    <p class="note">Ninguém tira a si mesmo. Quem foi tirado fica escondido: você copia a mensagem de cada pessoa sem ver o resultado.</p>
+    <ul id="results"></ul>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var KEY = "amigo-secreto-gamer-v1";
+
+  /* LISTA FIXA: cole aqui o resultado do botão "Copiar dados fixos".
+     Enquanto people estiver vazio, o site funciona só com os dados salvos no navegador. */
+  var FIXED = { people: [], budget: "", date: "" };
+
+  function fixedPeople() {
+    var list = FIXED.people.map(function (p, i) {
+      return { id: "f" + i, name: p.name, steam: p.steam || "", games: p.games || "", avoid: [], ex: false };
+    });
+    FIXED.people.forEach(function (p, i) {
+      (p.avoid || []).forEach(function (n) {
+        list.forEach(function (q) { if (q.name === n && q.id !== list[i].id) list[i].avoid.push(q.id); });
+      });
+    });
+    return list;
+  }
+
+  var S = load();
+
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function seed() {
+    var ex = [
+      { name: "Ana", games: "Hades II\nStardew Valley" },
+      { name: "Bruno", games: "Hollow Knight\nCeleste" },
+      { name: "Carla", games: "Balatro\nDave the Diver" },
+      { name: "Diego", games: "Disco Elysium\nHaste" }
+    ];
+    return {
+      people: ex.map(function (e) { return { id: uid(), name: e.name, steam: "", games: e.games, avoid: [], ex: true }; }),
+      assign: null, drawnAt: "", budget: "", date: ""
+    };
+  }
+  function load() {
+    var d = null;
+    try { var raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) {}
+    if (FIXED.people.length) {
+      var f = { people: fixedPeople(), assign: null, drawnAt: "", budget: FIXED.budget || "", date: FIXED.date || "", fixed: true };
+      f.sig = f.people.map(function (p) { return p.name; }).join("|");
+      if (d && d.fixed && d.sig === f.sig) {
+        f.assign = d.assign || null;
+        if (d.budget) f.budget = d.budget;
+        if (d.date) f.date = d.date;
+      }
+      return f;
+    }
+    if (d && Array.isArray(d.people)) return d;
+    return seed();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") el.textContent = attrs[k];
+      else if (k === "class") el.className = attrs[k];
+      else el.setAttribute(k, attrs[k]);
+    }
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) el.appendChild(arguments[i]);
+    return el;
+  }
+  function byId(id) { return S.people.filter(function (p) { return p.id === id; })[0]; }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+
+  /* Steam profile input -> wishlist URL */
+  function wishlistUrl(input) {
+    var s = (input || "").trim();
+    if (!s) return null;
+    var m = s.match(/profiles\/(\d{17})/);
+    if (m) return "https://store.steampowered.com/wishlist/profiles/" + m[1] + "/";
+    m = s.match(/\/id\/([A-Za-z0-9_-]+)/);
+    if (m) return "https://store.steampowered.com/wishlist/id/" + m[1] + "/";
+    if (/^\d{17}$/.test(s)) return "https://store.steampowered.com/wishlist/profiles/" + s + "/";
+    if (/^[A-Za-z0-9_-]{2,40}$/.test(s)) return "https://store.steampowered.com/wishlist/id/" + s + "/";
+    return null;
+  }
+  function gameList(p) {
+    return (p.games || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  /* Draw: one random cycle, so nobody draws themselves. Retries to honor "não pode tirar". */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function runDraw() {
+    var ids = S.people.map(function (p) { return p.id; });
+    if (ids.length < 3) return null;
+    for (var t = 0; t < 5000; t++) {
+      var o = shuffle(ids.slice()), m = {}, ok = true;
+      for (var i = 0; i < o.length; i++) {
+        var g = o[i], r = o[(i + 1) % o.length];
+        if ((byId(g).avoid || []).indexOf(r) !== -1) { ok = false; break; }
+        m[g] = r;
+      }
+      if (ok) return m;
+    }
+    return false;
+  }
+
+  function buildMessage(giver) {
+    var target = byId(S.assign[giver.id]);
+    var lines = ["Oi, " + giver.name + "! Seu amigo secreto é: " + target.name + "."];
+    if (S.budget) lines.push("Valor do presente: " + S.budget);
+    if (S.date) lines.push("Data da troca: " + S.date);
+    var url = wishlistUrl(target.steam);
+    if (url) lines.push("Lista de desejos na Steam: " + url);
+    var games = gameList(target);
+    if (games.length) lines.push("Jogos que " + target.name + " quer:\n- " + games.join("\n- "));
+    lines.push("Não conta pra ninguém!");
+    return lines.join("\n");
+  }
+
+  function renderPeople() {
+    var ul = $("people"); ul.textContent = "";
+    $("exampleBanner").hidden = !S.people.some(function (p) { return p.ex; });
+    if (!S.people.length) {
+      ul.appendChild(h("li", { class: "empty", text: "Ninguém na lista ainda. Adicione pelo menos 3 amigos para sortear." }));
+      return;
+    }
+    S.people.forEach(function (p) {
+      var url = wishlistUrl(p.steam), n = gameList(p).length;
+      var meta = h("div", { class: "meta" });
+      if (url) meta.appendChild(h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: "Ver lista na Steam" }));
+      else meta.appendChild(h("span", { text: "Sem link da Steam" }));
+      if (n) meta.appendChild(h("span", { class: "chip", text: n + (n === 1 ? " jogo" : " jogos") }));
+      var rm = h("button", { class: "ghost danger", type: "button", text: "Remover" });
+      rm.addEventListener("click", function () {
+        S.people = S.people.filter(function (x) { return x.id !== p.id; });
+        S.people.forEach(function (x) { x.avoid = (x.avoid || []).filter(function (a) { return a !== p.id; }); });
+        invalidate(); save(); renderPeople(); renderResults();
+      });
+      var li = h("li", { class: "person" },
+        h("div", { class: "top" }, h("span", { class: "name", text: p.name }), rm), meta);
+      var others = S.people.filter(function (x) { return x.id !== p.id; });
+      if (others.length > 1) {
+        var box = h("div", { class: "avoid" });
+        others.forEach(function (o) {
+          var cb = h("input", { type: "checkbox", id: "av-" + p.id + "-" + o.id });
+          cb.checked = (p.avoid || []).indexOf(o.id) !== -1;
+          cb.addEventListener("change", function () {
+            p.avoid = (p.avoid || []).filter(function (a) { return a !== o.id; });
+            if (cb.checked) p.avoid.push(o.id);
+            invalidate(); save(); renderResults();
+          });
+          box.appendChild(h("label", { for: "av-" + p.id + "-" + o.id }, cb, h("span", { text: o.name })));
+        });
+        li.appendChild(h("details", null, h("summary", { text: "Não pode tirar" }), box));
+      }
+      ul.appendChild(li);
+    });
+  }
+
+  function invalidate() {
+    if (S.assign) { S.assign = null; $("drawStatus").className = "status"; $("drawStatus").textContent = "A lista mudou. Sorteie de novo."; }
+  }
+
+  function renderResults() {
+    var ul = $("results"); ul.textContent = "";
+    if (!S.assign) return;
+    S.people.forEach(function (g) {
+      if (!S.assign[g.id]) return;
+      var shown = false;
+      var reveal = h("span", { class: "reveal", text: "" });
+      var seeBtn = h("button", { class: "ghost", type: "button", text: "Ver quem tirou" });
+      var copyBtn = h("button", { class: "primary", type: "button", text: "Copiar mensagem" });
+      var fb = h("textarea", { class: "fallback", rows: "6", "aria-label": "Mensagem de " + g.name, readonly: "readonly" });
+      fb.hidden = true;
+      seeBtn.addEventListener("click", function () {
+        shown = !shown;
+        reveal.textContent = shown ? byId(S.assign[g.id]).name : "";
+        seeBtn.textContent = shown ? "Esconder" : "Ver quem tirou";
+      });
+      copyBtn.addEventListener("click", function () {
+        var msg = buildMessage(g);
+        var done = function () { toast("Mensagem de " + g.name + " copiada"); };
+        var fallback = function () { fb.value = msg; fb.hidden = false; fb.focus(); fb.select(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(done, fallback);
+        } else fallback();
+      });
+      ul.appendChild(h("li", { class: "result" },
+        h("div", { class: "top" }, h("span", { class: "name", text: g.name }),
+          h("div", { class: "actions" }, copyBtn, seeBtn)),
+        reveal, fb));
+    });
+  }
+
+  /* Form + controls */
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("fName").value.trim();
+    if (!name) return;
+    S.people.push({ id: uid(), name: name, steam: $("fSteam").value.trim(), games: $("fGames").value, avoid: [], ex: false });
+    $("addForm").reset(); $("fName").focus();
+    invalidate(); save(); renderPeople(); renderResults();
+  });
+  $("clearExamples").addEventListener("click", function () {
+    S.people = S.people.filter(function (p) { return !p.ex; });
+    S.people.forEach(function (x) { x.avoid = (x.avoid || []).filter(function (a) { return !!byId(a); }); });
+    invalidate(); save(); renderPeople(); renderResults();
+  });
+  $("fBudget").value = S.budget || ""; $("fDate").value = S.date || "";
+  $("fBudget").addEventListener("input", function () { S.budget = this.value.trim(); save(); });
+  $("fDate").addEventListener("input", function () { S.date = this.value.trim(); save(); });
+
+  function exportFixed() {
+    var real = S.people.filter(function (p) { return !p.ex; });
+    var o = {
+      people: real.map(function (p) {
+        return {
+          name: p.name, steam: p.steam, games: p.games,
+          avoid: (p.avoid || []).map(function (id) { var q = byId(id); return q && !q.ex ? q.name : null; }).filter(Boolean)
+        };
+      }),
+      budget: S.budget || "", date: S.date || ""
+    };
+    return "var FIXED = " + JSON.stringify(o, null, 2).replace(/</g, "\\u003c") + ";";
+  }
+  $("exportBtn").addEventListener("click", function () {
+    var text = exportFixed(), box = $("exportBox");
+    var fallback = function () { box.value = text; box.hidden = false; box.focus(); box.select(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("Dados copiados. Cole no index.html"); }, fallback);
+    } else fallback();
+  });
+
+  var confirmRedo = false, redoTimer;
+  $("drawBtn").addEventListener("click", function () {
+    var st = $("drawStatus");
+    if (S.people.length < 3) { st.className = "status"; st.textContent = "Precisa de pelo menos 3 pessoas."; return; }
+    if (S.assign && !confirmRedo) {
+      confirmRedo = true; this.textContent = "Confirmar novo sorteio";
+      clearTimeout(redoTimer);
+      var btn = this;
+      redoTimer = setTimeout(function () { confirmRedo = false; btn.textContent = "Sortear de novo"; }, 4000);
+      st.className = "status"; st.textContent = "Isso troca todos os resultados.";
+      return;
+    }
+    confirmRedo = false;
+    var m = runDraw();
+    if (m === false) { st.className = "status"; st.textContent = "Não achei um sorteio com essas restrições. Libere alguma."; return; }
+    S.assign = m; save(); renderResults();
+    st.className = "status ok"; st.textContent = "Sorteio feito. Copie a mensagem de cada pessoa.";
+    this.textContent = "Sortear de novo";
+  });
+
+  if (S.assign) {
+    var valid = S.people.every(function (p) { return S.assign[p.id] && byId(S.assign[p.id]); });
+    if (!valid) S.assign = null;
+  }
+  if (S.assign) { $("drawBtn").textContent = "Sortear de novo"; $("drawStatus").className = "status ok"; $("drawStatus").textContent = "Sorteio já feito."; }
+  renderPeople(); renderResults();
+})();
+</script>
+</body>
+</html>
